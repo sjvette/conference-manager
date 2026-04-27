@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ConfManager</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, sans-serif; background: #f5f5f3; color: #1a1a19; min-height: 100vh; }
+.app { display: flex; flex-direction: column; min-height: 100vh; }
+
+/* NAV */
+.nav { background: #fff; border-bottom: 1px solid #e5e5e0; padding: 0 1.5rem; display: flex; align-items: center; gap: 1rem; height: 52px; flex-wrap: wrap; }
+.nav-logo { font-size: 15px; font-weight: 500; color: #1a1a19; letter-spacing: -0.3px; }
+.nav-logo span { color: #185FA5; }
+.nav-tabs { display: flex; gap: 2px; }
+.nav-tab { padding: 6px 14px; border-radius: 8px; font-size: 13px; cursor: pointer; border: none; background: transparent; color: #666; transition: all 0.15s; font-family: inherit; }
+.nav-tab:hover { background: #f0f0ec; color: #1a1a19; }
+.nav-tab.active { background: #f0f0ec; color: #1a1a19; font-weight: 500; }
+.role-badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #E6F1FB; color: #0C447C; font-weight: 500; }
+.role-switcher { display: flex; gap: 6px; align-items: center; margin-left: auto; }
+.role-btn { padding: 4px 12px; border-radius: 999px; font-size: 12px; cursor: pointer; border: 1px solid #e5e5e0; background: transparent; color: #666; transition: all 0.15s; font-family: inherit; }
+.role-btn.active { background: #185FA5; color: #fff; border-color: #185FA5; }
+.storage-bar { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #999; }
+.storage-dot { width: 6px; height: 6px; border-radius: 50%; background: #639922; flex-shrink: 0; }
+
+/* MAIN */
+.main { flex: 1; padding: 1.5rem; max-width: 1100px; width: 100%; margin: 0 auto; }
+.page { display: none; }
+.page.active { display: block; }
+.page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; gap: 8px; flex-wrap: wrap; }
+.page-title { font-size: 18px; font-weight: 500; }
+.page-sub { font-size: 13px; color: #666; margin-top: 2px; }
+.page-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* STATS */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+.stat-card { background: #f0f0ec; border-radius: 8px; padding: 1rem; }
+.stat-label { font-size: 12px; color: #666; margin-bottom: 4px; }
+.stat-value { font-size: 24px; font-weight: 500; }
+
+/* CARDS */
+.card { background: #fff; border-radius: 12px; border: 1px solid #e5e5e0; padding: 1.25rem; margin-bottom: 1rem; }
+.card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+.card-title { font-size: 14px; font-weight: 500; }
+
+/* TOOLBAR */
+.toolbar { display: flex; gap: 10px; margin-bottom: 1rem; align-items: center; flex-wrap: wrap; }
+.search-wrap { flex: 1; min-width: 160px; position: relative; }
+.search-wrap input { width: 100%; padding: 7px 12px 7px 32px; font-size: 13px; border-radius: 8px; border: 1px solid #e5e5e0; background: #fff; color: #1a1a19; font-family: inherit; outline: none; }
+.search-wrap input:focus { border-color: #185FA5; }
+.search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #aaa; font-size: 13px; pointer-events: none; }
+select.filter { font-size: 13px; padding: 7px 10px; border-radius: 8px; border: 1px solid #e5e5e0; background: #fff; color: #1a1a19; cursor: pointer; font-family: inherit; outline: none; }
+
+/* TABLE */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+th { text-align: left; padding: 8px 12px; font-size: 11px; font-weight: 500; color: #888; border-bottom: 1px solid #e5e5e0; text-transform: uppercase; letter-spacing: 0.5px; }
+td { padding: 10px 12px; border-bottom: 1px solid #f0f0ec; vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: #fafaf8; }
+
+/* BADGES */
+.badge { display: inline-block; font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 999px; }
+.badge-in { background: #EAF3DE; color: #3B6D11; }
+.badge-out { background: #f0f0ec; color: #5F5E5A; }
+.badge-pending { background: #FAEEDA; color: #854F0B; }
+
+/* BUTTONS */
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid #d0d0cc; background: transparent; color: #1a1a19; transition: all 0.15s; font-family: inherit; }
+.btn:hover { background: #f0f0ec; }
+.btn:active { transform: scale(0.98); }
+.btn-primary { background: #185FA5; color: #fff; border-color: #185FA5; }
+.btn-primary:hover { background: #0C447C; border-color: #0C447C; }
+.btn-sm { padding: 4px 10px; font-size: 12px; }
+.btn-danger { color: #A32D2D; }
+.btn-danger:hover { background: #FCEBEB; }
+.btn-success { color: #3B6D11; }
+.btn-success:hover { background: #EAF3DE; }
+
+/* FORMS */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-group.full { grid-column: 1 / -1; }
+label.form-label { font-size: 12px; font-weight: 500; color: #666; }
+input.form-input, select.form-select, textarea.form-textarea { padding: 8px 10px; font-size: 13px; border-radius: 8px; border: 1px solid #e5e5e0; background: #fff; color: #1a1a19; font-family: inherit; outline: none; }
+input.form-input:focus, select.form-select:focus, textarea.form-textarea:focus { border-color: #185FA5; }
+textarea.form-textarea { resize: vertical; min-height: 70px; }
+
+/* MODAL */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; align-items: center; justify-content: center; }
+.modal-overlay.open { display: flex; }
+.modal { background: #fff; border-radius: 12px; border: 1px solid #e5e5e0; padding: 1.5rem; width: 540px; max-width: 95vw; max-height: 90vh; overflow-y: auto; box-shadow: 0 8px 32px rgba(0,0,0,0.12); }
+.modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+.modal-title { font-size: 16px; font-weight: 500; }
+.modal-close { background: none; border: none; cursor: pointer; font-size: 18px; color: #888; padding: 4px 8px; border-radius: 8px; font-family: inherit; }
+.modal-close:hover { background: #f0f0ec; }
+.modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid #e5e5e0; }
+
+/* CONFERENCE CARDS */
+.conf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+.conf-card { background: #fff; border-radius: 12px; border: 1px solid #e5e5e0; padding: 1.25rem; transition: border-color 0.15s; }
+.conf-card:hover { border-color: #bbb; }
+.conf-name { font-size: 15px; font-weight: 500; margin-bottom: 4px; }
+.conf-date { font-size: 12px; color: #666; margin-bottom: 10px; }
+.conf-meta { display: flex; gap: 12px; font-size: 12px; color: #888; }
+.conf-actions { display: flex; gap: 6px; margin-top: 1rem; }
+
+/* BADGE PRINT */
+.badge-print { width: 340px; border: 2px solid #185FA5; border-radius: 12px; padding: 1.5rem; background: #fff; margin: 0 auto; }
+.badge-print-logo { font-size: 11px; font-weight: 500; color: #185FA5; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid #B5D4F4; }
+.badge-print-conf { font-size: 12px; color: #666; margin-bottom: 1rem; }
+.badge-avatar { width: 56px; height: 56px; border-radius: 50%; background: #E6F1FB; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 500; color: #185FA5; margin-bottom: 0.75rem; }
+.badge-print-name { font-size: 22px; font-weight: 500; margin-bottom: 4px; }
+.badge-print-title { font-size: 13px; color: #666; margin-bottom: 2px; }
+.badge-print-company { font-size: 14px; font-weight: 500; color: #185FA5; }
+.badge-id { font-size: 10px; color: #aaa; margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid #e5e5e0; }
+
+/* DROP ZONE */
+.drop-zone { border: 2px dashed #d0d0cc; border-radius: 12px; padding: 2rem; text-align: center; cursor: pointer; transition: all 0.15s; background: #fafaf8; }
+.drop-zone:hover, .drop-zone.drag-over { border-color: #185FA5; background: #E6F1FB; }
+.drop-zone-title { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+.drop-zone-sub { font-size: 12px; color: #888; }
+.csv-preview { margin-top: 1rem; }
+.csv-preview table { font-size: 12px; }
+.csv-preview th, .csv-preview td { padding: 5px 8px; }
+.import-result { padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-top: 12px; }
+.import-result.success { background: #EAF3DE; color: #3B6D11; }
+.import-result.error { background: #FCEBEB; color: #A32D2D; }
+
+/* TOAST */
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #2C2C2A; color: #F1EFE8; padding: 10px 20px; border-radius: 8px; font-size: 13px; z-index: 999; opacity: 0; transition: opacity 0.2s; pointer-events: none; white-space: nowrap; }
+.toast.show { opacity: 1; }
+
+/* EMPTY */
+.empty { text-align: center; padding: 3rem 1rem; color: #888; font-size: 14px; }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: white; }
+  .badge-print { page-break-inside: avoid; border: 2px solid #185FA5; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<nav class="nav no-print">
+  <div class="nav-logo">Conf<span>Manager</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('conferences')">Conferences</button>
+    <button class="nav-tab" onclick="showPage('checkin')">Check-in</button>
+    <button class="nav-tab" id="tabParticipants" onclick="showPage('participants')">Participants</button>
+    <button class="nav-tab" id="tabReports" onclick="showPage('reports')">Reports</button>
+  </div>
+  <div class="role-switcher">
+    <div class="storage-bar"><div class="storage-dot"></div><span id="storageStatus">Saved locally</span></div>
+    <span id="roleBadge" class="role-badge">Admin</span>
+    <button class="role-btn active" id="roleAdmin" onclick="setRole('admin')">Admin</button>
+    <button class="role-btn" id="roleStaff" onclick="setRole('staff')">Staff</button>
+  </div>
+</nav>
+
+<div class="main">
+
+  <!-- CONFERENCES -->
+  <div class="page active" id="pageConferences">
+    <div class="page-header">
+      <div><div class="page-title">Conferences</div><div class="page-sub">Manage your events</div></div>
+      <div class="page-actions">
+        <button class="btn" id="btnImportConf" onclick="openImport('conference')">Import CSV</button>
+        <button class="btn btn-primary" id="btnNewConf" onclick="openNewConf()">+ New conference</button>
+      </div>
+    </div>
+    <div class="conf-grid" id="confGrid"></div>
+  </div>
+
+  <!-- CHECK-IN -->
+  <div class="page" id="pageCheckin">
+    <div class="page-header">
+      <div><div class="page-title">Check-in</div><div class="page-sub">Search by name, company, or ID</div></div>
+    </div>
+    <div class="card">
+      <div class="toolbar">
+        <div class="search-wrap"><span class="search-icon">&#9906;</span><input type="text" placeholder="Search participant…" id="checkinSearch" oninput="renderCheckinTable()" /></div>
+        <select class="filter" id="checkinConfFilter" onchange="renderCheckinTable()"><option value="">All conferences</option></select>
+        <select class="filter" id="checkinStatusFilter" onchange="renderCheckinTable()">
+          <option value="">All statuses</option><option value="in">Checked in</option><option value="out">Checked out</option><option value="pending">Pending</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table><colgroup><col style="width:22%"><col style="width:17%"><col style="width:18%"><col style="width:17%"><col style="width:12%"><col style="width:14%"></colgroup>
+          <thead><tr><th>Name</th><th>Title</th><th>Company</th><th>Conference</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="checkinTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- PARTICIPANTS -->
+  <div class="page" id="pageParticipants">
+    <div class="page-header">
+      <div><div class="page-title">Participants</div><div class="page-sub">Manage attendee registrations</div></div>
+      <div class="page-actions">
+        <button class="btn" id="btnImportPart" onclick="openImport('participant')">Import CSV</button>
+        <button class="btn btn-primary" id="btnAddParticipant" onclick="openAddParticipant()">+ Add participant</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="toolbar">
+        <div class="search-wrap"><span class="search-icon">&#9906;</span><input type="text" placeholder="Search…" id="participantSearch" oninput="renderParticipantTable()" /></div>
+        <select class="filter" id="participantConfFilter" onchange="renderParticipantTable()"><option value="">All conferences</option></select>
+      </div>
+      <div class="table-wrap">
+        <table><colgroup><col style="width:22%"><col style="width:17%"><col style="width:18%"><col style="width:18%"><col style="width:12%"><col style="width:13%"></colgroup>
+          <thead><tr><th>Name</th><th>Title</th><th>Company</th><th>Conference</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="participantTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- REPORTS -->
+  <div class="page" id="pageReports">
+    <div class="page-header">
+      <div><div class="page-title">Reports</div><div class="page-sub">Attendance overview</div></div>
+      <button class="btn" onclick="exportCSV()">Export CSV</button>
+    </div>
+    <div id="reportsContent"></div>
+  </div>
+
+</div>
+</div>
+
+<!-- Conference Modal -->
+<div class="modal-overlay" id="modalConf">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title" id="confModalTitle">New conference</div><button class="modal-close" onclick="closeModal('modalConf')">&#x2715;</button></div>
+    <div class="form-grid">
+      <div class="form-group full"><label class="form-label">Conference name</label><input class="form-input" id="confName" placeholder="e.g. TechSummit 2026" /></div>
+      <div class="form-group"><label class="form-label">Start date</label><input class="form-input" id="confStart" type="date" /></div>
+      <div class="form-group"><label class="form-label">End date</label><input class="form-input" id="confEnd" type="date" /></div>
+      <div class="form-group full"><label class="form-label">Location</label><input class="form-input" id="confLocation" placeholder="e.g. Miami Convention Center" /></div>
+      <div class="form-group full"><label class="form-label">Description</label><textarea class="form-textarea" id="confDesc"></textarea></div>
+    </div>
+    <div class="modal-footer"><button class="btn" onclick="closeModal('modalConf')">Cancel</button><button class="btn btn-primary" onclick="saveConf()">Save</button></div>
+  </div>
+</div>
+
+<!-- Participant Modal -->
+<div class="modal-overlay" id="modalParticipant">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title" id="participantModalTitle">Add participant</div><button class="modal-close" onclick="closeModal('modalParticipant')">&#x2715;</button></div>
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">First name</label><input class="form-input" id="pFirst" /></div>
+      <div class="form-group"><label class="form-label">Last name</label><input class="form-input" id="pLast" /></div>
+      <div class="form-group full"><label class="form-label">Job title</label><input class="form-input" id="pTitle" /></div>
+      <div class="form-group full"><label class="form-label">Company</label><input class="form-input" id="pCompany" /></div>
+      <div class="form-group full"><label class="form-label">Email</label><input class="form-input" id="pEmail" type="email" /></div>
+      <div class="form-group full"><label class="form-label">Conference</label><select class="form-select" id="pConf"></select></div>
+    </div>
+    <div class="modal-footer"><button class="btn" onclick="closeModal('modalParticipant')">Cancel</button><button class="btn btn-primary" onclick="saveParticipant()">Save</button></div>
+  </div>
+</div>
+
+<!-- Badge Modal -->
+<div class="modal-overlay" id="modalBadge">
+  <div class="modal" style="width:400px">
+    <div class="modal-header"><div class="modal-title">Badge preview</div><button class="modal-close" onclick="closeModal('modalBadge')">&#x2715;</button></div>
+    <div id="badgePreviewContent"></div>
+    <div class="modal-footer"><button class="btn" onclick="closeModal('modalBadge')">Close</button><button class="btn btn-primary" onclick="window.print()">Print badge</button></div>
+  </div>
+</div>
+
+<!-- CSV Import Modal -->
+<div class="modal-overlay" id="modalImport">
+  <div class="modal" style="width:600px">
+    <div class="modal-header"><div class="modal-title" id="importModalTitle">Import CSV</div><button class="modal-close" onclick="closeModal('modalImport')">&#x2715;</button></div>
+    <div id="importInstructions" style="font-size:13px;color:#666;margin-bottom:1rem;line-height:1.6"></div>
+    <div class="drop-zone" id="dropZone" onclick="document.getElementById('csvFileInput').click()" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+      <input type="file" id="csvFileInput" accept=".csv" style="display:none" onchange="handleFileSelect(event)" />
+      <div class="drop-zone-title">Drop CSV file here or click to browse</div>
+      <div class="drop-zone-sub" id="dropZoneSub">Accepts .csv files</div>
+    </div>
+    <div id="csvPreviewArea"></div>
+    <div id="importResult"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modalImport')">Cancel</button>
+      <button class="btn" onclick="downloadTemplate()">Download template</button>
+      <button class="btn btn-primary" id="btnConfirmImport" style="display:none" onclick="confirmImport()">Import</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY_CONF = 'confmanager_v2_conferences';
+const STORAGE_KEY_PART = 'confmanager_v2_participants';
+const STORAGE_KEY_IDS  = 'confmanager_v2_ids';
+
+let currentRole = 'admin';
+let editingConfId = null;
+let editingParticipantId = null;
+let importType = '';
+let parsedImportRows = [];
+let nextConfId = 1;
+let nextPartId = 1;
+let conferences = [];
+let participants = [];
+
+function loadData() {
+  try {
+    const cr = localStorage.getItem(STORAGE_KEY_CONF);
+    const pr = localStorage.getItem(STORAGE_KEY_PART);
+    const ir = localStorage.getItem(STORAGE_KEY_IDS);
+    if (cr) conferences = JSON.parse(cr);
+    if (pr) participants = JSON.parse(pr);
+    if (ir) { const ids = JSON.parse(ir); nextConfId = ids.nextConfId; nextPartId = ids.nextPartId; }
+  } catch(e) {}
+  if (!conferences.length && !participants.length) seedData();
+  renderAll();
+}
+
+function seedData() {
+  conferences = [
+    { id: 1, name: 'TechSummit 2026', start: '2026-05-12', end: '2026-05-14', location: 'Miami Convention Center', desc: 'Annual technology leadership conference.' },
+    { id: 2, name: 'Product World', start: '2026-06-03', end: '2026-06-04', location: 'San Francisco, CA', desc: 'Product management & design summit.' }
+  ];
+  participants = [
+    { id: 101, first: 'Morgan', last: 'Lee', title: 'CTO', company: 'NovaTech', email: 'morgan@novatech.com', confId: 1, status: 'pending' },
+    { id: 102, first: 'Jamie', last: 'Rivera', title: 'Product Manager', company: 'Bloc Systems', email: 'jamie@bloc.io', confId: 1, status: 'in' },
+    { id: 103, first: 'Sam', last: 'Okafor', title: 'Lead Engineer', company: 'CloudEdge', email: 'sam@cloudedge.com', confId: 1, status: 'out' },
+    { id: 104, first: 'Taylor', last: 'Kim', title: 'VP Design', company: 'Forma Labs', email: 'taylor@formalabs.com', confId: 2, status: 'pending' },
+    { id: 105, first: 'Alex', last: 'Chen', title: 'UX Researcher', company: 'Perch Co.', email: 'alex@perch.co', confId: 2, status: 'in' }
+  ];
+  nextConfId = 3; nextPartId = 106;
+  saveData();
+}
+
+function saveData() {
+  try {
+    localStorage.setItem(STORAGE_KEY_CONF, JSON.stringify(conferences));
+    localStorage.setItem(STORAGE_KEY_PART, JSON.stringify(participants));
+    localStorage.setItem(STORAGE_KEY_IDS, JSON.stringify({ nextConfId, nextPartId }));
+    document.getElementById('storageStatus').textContent = 'Saved locally';
+  } catch(e) {
+    document.getElementById('storageStatus').textContent = 'Save failed';
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function initials(p) { return (p.first[0] + p.last[0]).toUpperCase(); }
+function getConf(id) { return conferences.find(c => c.id === id); }
+function formatDate(d) { if (!d) return ''; const p = d.split('-'); return `${p[1]}/${p[2]}/${p[0]}`; }
+
+function setRole(role) {
+  currentRole = role;
+  document.getElementById('roleAdmin').classList.toggle('active', role === 'admin');
+  document.getElementById('roleStaff').classList.toggle('active', role === 'staff');
+  document.getElementById('roleBadge').textContent = role === 'admin' ? 'Admin' : 'Staff';
+  ['btnNewConf','btnImportConf','btnAddParticipant','btnImportPart','tabReports'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = role === 'admin' ? '' : 'none';
+  });
+  renderAll();
+}
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  const map = { conferences: 0, checkin: 1, participants: 2, reports: 3 };
+  document.getElementById('page' + name.charAt(0).toUpperCase() + name.slice(1)).classList.add('active');
+  if (map[name] !== undefined) document.querySelectorAll('.nav-tab')[map[name]].classList.add('active');
+  if (name === 'checkin') renderCheckinTable();
+  if (name === 'participants') renderParticipantTable();
+  if (name === 'reports') renderReports();
+}
+
+function renderAll() { renderConferences(); renderCheckinTable(); renderParticipantTable(); populateConfFilters(); }
+
+function renderConferences() {
+  const grid = document.getElementById('confGrid');
+  if (!conferences.length) { grid.innerHTML = '<div class="empty">No conferences yet. Click "+ New conference" to create one.</div>'; return; }
+  grid.innerHTML = conferences.map(c => {
+    const all = participants.filter(p => p.confId === c.id);
+    const ins = all.filter(p => p.status === 'in').length;
+    const pend = all.filter(p => p.status === 'pending').length;
+    return `<div class="conf-card">
+      <div class="conf-name">${c.name}</div>
+      <div class="conf-date">${formatDate(c.start)} – ${formatDate(c.end)} &middot; ${c.location}</div>
+      <div class="conf-meta"><span>${all.length} registered</span><span style="color:#3B6D11">${ins} checked in</span><span style="color:#854F0B">${pend} pending</span></div>
+      ${currentRole === 'admin' ? `<div class="conf-actions">
+        <button class="btn btn-sm" onclick="openEditConf(${c.id})">Edit</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteConf(${c.id})">Delete</button>
+        <button class="btn btn-sm" onclick="showPage('checkin')">Check-in &rarr;</button>
+      </div>` : `<div class="conf-actions"><button class="btn btn-sm" onclick="showPage('checkin')">Open check-in &rarr;</button></div>`}
+    </div>`;
+  }).join('');
+}
+
+function populateConfFilters() {
+  const opts = `<option value="">All conferences</option>` + conferences.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  ['checkinConfFilter','participantConfFilter'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = opts; });
+  const pConf = document.getElementById('pConf');
+  if (pConf) pConf.innerHTML = conferences.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+}
+
+function filteredParticipants(searchId, confFilterId, statusFilterId) {
+  const q = (document.getElementById(searchId)?.value || '').toLowerCase();
+  const cf = document.getElementById(confFilterId)?.value;
+  const sf = statusFilterId ? document.getElementById(statusFilterId)?.value : '';
+  return participants.filter(p => {
+    const name = `${p.first} ${p.last} ${p.company} ${p.email}`.toLowerCase();
+    return (!q || name.includes(q)) && (!cf || String(p.confId) === cf) && (!sf || p.status === sf);
+  });
+}
+
+function statusBadge(s) {
+  const map = { in: ['badge-in','Checked in'], out: ['badge-out','Checked out'], pending: ['badge-pending','Pending'] };
+  const [cls, label] = map[s] || ['badge-out', s];
+  return `<span class="badge ${cls}">${label}</span>`;
+}
+
+function avatarCell(p) {
+  return `<div style="display:flex;align-items:center;gap:8px"><div style="width:28px;height:28px;border-radius:50%;background:#E6F1FB;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;color:#185FA5;flex-shrink:0">${initials(p)}</div><span>${p.first} ${p.last}</span></div>`;
+}
+
+function renderCheckinTable() {
+  const rows = filteredParticipants('checkinSearch','checkinConfFilter','checkinStatusFilter');
+  const tbody = document.getElementById('checkinTableBody');
+  if (!rows.length) { tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:2rem;color:#888">No participants found</td></tr>`; return; }
+  tbody.innerHTML = rows.map(p => {
+    const conf = getConf(p.confId);
+    return `<tr>
+      <td>${avatarCell(p)}</td>
+      <td style="color:#666">${p.title}</td>
+      <td>${p.company}</td>
+      <td style="color:#666">${conf ? conf.name : '—'}</td>
+      <td>${statusBadge(p.status)}</td>
+      <td><div style="display:flex;gap:4px">
+        ${p.status !== 'in' ? `<button class="btn btn-sm btn-success" onclick="checkIn(${p.id})">In</button>` : ''}
+        ${p.status === 'in' ? `<button class="btn btn-sm btn-danger" onclick="checkOut(${p.id})">Out</button>` : ''}
+        <button class="btn btn-sm" onclick="showBadge(${p.id})">Badge</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderParticipantTable() {
+  const rows = filteredParticipants('participantSearch','participantConfFilter', null);
+  const tbody = document.getElementById('participantTableBody');
+  if (!rows.length) { tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:2rem;color:#888">No participants found</td></tr>`; return; }
+  tbody.innerHTML = rows.map(p => {
+    const conf = getConf(p.confId);
+    return `<tr>
+      <td>${avatarCell(p)}</td>
+      <td style="color:#666">${p.title}</td>
+      <td>${p.company}</td>
+      <td style="color:#666">${conf ? conf.name : '—'}</td>
+      <td>${statusBadge(p.status)}</td>
+      <td><div style="display:flex;gap:4px">
+        ${currentRole === 'admin' ? `<button class="btn btn-sm" onclick="openEditParticipant(${p.id})">Edit</button><button class="btn btn-sm btn-danger" onclick="deleteParticipant(${p.id})">Del</button>` : ''}
+        <button class="btn btn-sm" onclick="showBadge(${p.id})">Badge</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderReports() {
+  const el = document.getElementById('reportsContent');
+  if (!conferences.length) { el.innerHTML = '<div class="empty">No conferences yet.</div>'; return; }
+  const totalIn = participants.filter(p => p.status === 'in').length;
+  const totalPend = participants.filter(p => p.status === 'pending').length;
+  let html = `<div class="stats">
+    <div class="stat-card"><div class="stat-label">Total conferences</div><div class="stat-value" style="color:#185FA5">${conferences.length}</div></div>
+    <div class="stat-card"><div class="stat-label">Total participants</div><div class="stat-value">${participants.length}</div></div>
+    <div class="stat-card"><div class="stat-label">Checked in</div><div class="stat-value" style="color:#3B6D11">${totalIn}</div></div>
+    <div class="stat-card"><div class="stat-label">Pending</div><div class="stat-value" style="color:#854F0B">${totalPend}</div></div>
+  </div>`;
+  conferences.forEach(c => {
+    const all = participants.filter(p => p.confId === c.id);
+    const ins = all.filter(p => p.status === 'in').length;
+    const outs = all.filter(p => p.status === 'out').length;
+    const pend = all.filter(p => p.status === 'pending').length;
+    const pct = all.length ? Math.round(ins / all.length * 100) : 0;
+    html += `<div class="card">
+      <div class="card-header"><div class="card-title">${c.name}</div><span class="badge badge-in">${pct}% checked in</span></div>
+      <div style="display:flex;gap:16px;font-size:13px;margin-bottom:12px;color:#666">
+        <span>${formatDate(c.start)} &ndash; ${formatDate(c.end)}</span><span>${c.location}</span>
+      </div>
+      <div style="display:flex;gap:2px;height:8px;border-radius:999px;overflow:hidden;background:#f0f0ec;margin-bottom:8px">
+        <div style="width:${Math.round(ins/Math.max(all.length,1)*100)}%;background:#639922"></div>
+        <div style="width:${Math.round(outs/Math.max(all.length,1)*100)}%;background:#B4B2A9"></div>
+        <div style="width:${Math.round(pend/Math.max(all.length,1)*100)}%;background:#FAC775"></div>
+      </div>
+      <div style="display:flex;gap:16px;font-size:12px">
+        <span style="color:#3B6D11">${ins} in</span><span style="color:#5F5E5A">${outs} out</span><span style="color:#854F0B">${pend} pending</span><span style="color:#888">${all.length} total</span>
+      </div>
+    </div>`;
+  });
+  el.innerHTML = html;
+}
+
+function checkIn(id) { const p = participants.find(x => x.id === id); if (p) { p.status = 'in'; saveData(); showToast(p.first + ' ' + p.last + ' checked in'); renderCheckinTable(); } }
+function checkOut(id) { const p = participants.find(x => x.id === id); if (p) { p.status = 'out'; saveData(); showToast(p.first + ' ' + p.last + ' checked out'); renderCheckinTable(); } }
+
+function showBadge(id) {
+  const p = participants.find(x => x.id === id);
+  if (!p) return;
+  const conf = getConf(p.confId);
+  document.getElementById('badgePreviewContent').innerHTML = `<div class="badge-print">
+    <div class="badge-print-logo">ConfManager</div>
+    <div class="badge-print-conf">${conf ? conf.name : ''} &middot; ${conf ? formatDate(conf.start) : ''}</div>
+    <div class="badge-avatar">${initials(p)}</div>
+    <div class="badge-print-name">${p.first} ${p.last}</div>
+    <div class="badge-print-title">${p.title}</div>
+    <div class="badge-print-company">${p.company}</div>
+    <div class="badge-id">ID: #${p.id} &middot; ${p.email}</div>
+  </div>`;
+  openModal('modalBadge');
+}
+
+function openNewConf() {
+  editingConfId = null;
+  document.getElementById('confModalTitle').textContent = 'New conference';
+  ['confName','confStart','confEnd','confLocation','confDesc'].forEach(id => document.getElementById(id).value = '');
+  openModal('modalConf');
+}
+function openEditConf(id) {
+  const c = getConf(id); if (!c) return;
+  editingConfId = id;
+  document.getElementById('confModalTitle').textContent = 'Edit conference';
+  document.getElementById('confName').value = c.name;
+  document.getElementById('confStart').value = c.start;
+  document.getElementById('confEnd').value = c.end;
+  document.getElementById('confLocation').value = c.location;
+  document.getElementById('confDesc').value = c.desc;
+  openModal('modalConf');
+}
+function saveConf() {
+  const name = document.getElementById('confName').value.trim();
+  if (!name) { alert('Name required.'); return; }
+  const data = { name, start: document.getElementById('confStart').value, end: document.getElementById('confEnd').value, location: document.getElementById('confLocation').value.trim(), desc: document.getElementById('confDesc').value.trim() };
+  if (editingConfId) { Object.assign(getConf(editingConfId), data); }
+  else { conferences.push({ id: nextConfId++, ...data }); }
+  closeModal('modalConf'); saveData(); renderAll(); showToast('Conference saved');
+}
+function deleteConf(id) {
+  if (!confirm('Delete this conference and all its participants?')) return;
+  conferences = conferences.filter(c => c.id !== id);
+  participants = participants.filter(p => p.confId !== id);
+  saveData(); renderAll(); showToast('Conference deleted');
+}
+
+function openAddParticipant() {
+  editingParticipantId = null;
+  document.getElementById('participantModalTitle').textContent = 'Add participant';
+  ['pFirst','pLast','pTitle','pCompany','pEmail'].forEach(id => document.getElementById(id).value = '');
+  populateConfFilters();
+  openModal('modalParticipant');
+}
+function openEditParticipant(id) {
+  const p = participants.find(x => x.id === id); if (!p) return;
+  editingParticipantId = id;
+  document.getElementById('participantModalTitle').textContent = 'Edit participant';
+  document.getElementById('pFirst').value = p.first;
+  document.getElementById('pLast').value = p.last;
+  document.getElementById('pTitle').value = p.title;
+  document.getElementById('pCompany').value = p.company;
+  document.getElementById('pEmail').value = p.email;
+  populateConfFilters();
+  document.getElementById('pConf').value = p.confId;
+  openModal('modalParticipant');
+}
+function saveParticipant() {
+  const first = document.getElementById('pFirst').value.trim();
+  const last = document.getElementById('pLast').value.trim();
+  if (!first || !last) { alert('Name required.'); return; }
+  const data = { first, last, title: document.getElementById('pTitle').value.trim(), company: document.getElementById('pCompany').value.trim(), email: document.getElementById('pEmail').value.trim(), confId: parseInt(document.getElementById('pConf').value) };
+  if (editingParticipantId) { Object.assign(participants.find(x => x.id === editingParticipantId), data); }
+  else { participants.push({ id: nextPartId++, ...data, status: 'pending' }); }
+  closeModal('modalParticipant'); saveData(); renderAll(); showToast('Participant saved');
+}
+function deleteParticipant(id) {
+  if (!confirm('Remove this participant?')) return;
+  participants = participants.filter(p => p.id !== id);
+  saveData(); renderParticipantTable(); showToast('Participant removed');
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function openImport(type) {
+  importType = type;
+  parsedImportRows = [];
+  document.getElementById('importModalTitle').textContent = type === 'conference' ? 'Import conferences (CSV)' : 'Import participants (CSV)';
+  document.getElementById('importInstructions').innerHTML = type === 'conference'
+    ? 'Required columns: <code>name, start, end, location</code>. Optional: <code>description</code>. Dates as YYYY-MM-DD.'
+    : 'Required columns: <code>first, last, title, company, email, conference_id</code>. Status defaults to "pending".';
+  document.getElementById('csvPreviewArea').innerHTML = '';
+  document.getElementById('importResult').innerHTML = '';
+  document.getElementById('btnConfirmImport').style.display = 'none';
+  document.getElementById('dropZoneSub').textContent = 'Accepts .csv files';
+  document.getElementById('csvFileInput').value = '';
+  openModal('modalImport');
+}
+
+function onDragOver(e) { e.preventDefault(); document.getElementById('dropZone').classList.add('drag-over'); }
+function onDragLeave() { document.getElementById('dropZone').classList.remove('drag-over'); }
+function onDrop(e) { e.preventDefault(); document.getElementById('dropZone').classList.remove('drag-over'); const f = e.dataTransfer.files[0]; if (f) processFile(f); }
+function handleFileSelect(e) { const f = e.target.files[0]; if (f) processFile(f); }
+
+function processFile(file) {
+  if (!file.name.endsWith('.csv')) { alert('Please select a .csv file.'); return; }
+  document.getElementById('dropZoneSub').textContent = file.name;
+  const reader = new FileReader();
+  reader.onload = e => parseCSV(e.target.result);
+  reader.readAsText(file);
+}
+
+function parseCSV(text) {
+  const lines = text.trim().split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+  if (lines.length < 2) { showImportError('CSV must have a header row and at least one data row.'); return; }
+  const headers = lines[0].split(',').map(h => h.trim().toLowerCase().replace(/"/g,''));
+  const rows = lines.slice(1).map(line => {
+    const vals = line.match(/(".*?"|[^,]+)/g) || [];
+    const obj = {};
+    headers.forEach((h, i) => { obj[h] = (vals[i] || '').replace(/^"|"$/g,'').trim(); });
+    return obj;
+  });
+  if (importType === 'conference') {
+    if (!headers.includes('name')) { showImportError('Missing required column: name'); return; }
+    parsedImportRows = rows.filter(r => r.name);
+  } else {
+    if (!headers.includes('first') || !headers.includes('last')) { showImportError('Missing required columns: first, last'); return; }
+    parsedImportRows = rows.filter(r => r.first && r.last);
+  }
+  if (!parsedImportRows.length) { showImportError('No valid rows found.'); return; }
+  const cols = importType === 'conference' ? ['name','start','end','location','description'] : ['first','last','title','company','email','conference_id'];
+  const preview = parsedImportRows.slice(0, 5);
+  let html = `<div class="csv-preview"><p style="font-size:12px;color:#666;margin:12px 0 8px">${parsedImportRows.length} row(s) — showing first ${preview.length}:</p><div class="table-wrap"><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>`;
+  preview.forEach(r => { html += `<tr>${cols.map(c=>`<td>${r[c]||''}</td>`).join('')}</tr>`; });
+  html += `</tbody></table></div></div>`;
+  document.getElementById('csvPreviewArea').innerHTML = html;
+  document.getElementById('importResult').innerHTML = '';
+  document.getElementById('btnConfirmImport').style.display = '';
+}
+
+function showImportError(msg) {
+  document.getElementById('importResult').innerHTML = `<div class="import-result error">${msg}</div>`;
+  document.getElementById('btnConfirmImport').style.display = 'none';
+}
+
+function confirmImport() {
+  let added = 0;
+  if (importType === 'conference') {
+    parsedImportRows.forEach(r => { conferences.push({ id: nextConfId++, name: r.name, start: r.start||'', end: r.end||'', location: r.location||'', desc: r.description||'' }); added++; });
+  } else {
+    parsedImportRows.forEach(r => {
+      const confId = parseInt(r.conference_id) || (conferences[0]?.id);
+      participants.push({ id: nextPartId++, first: r.first, last: r.last, title: r.title||'', company: r.company||'', email: r.email||'', confId, status: 'pending' });
+      added++;
+    });
+  }
+  saveData(); renderAll();
+  document.getElementById('importResult').innerHTML = `<div class="import-result success">${added} record(s) imported successfully.</div>`;
+  document.getElementById('btnConfirmImport').style.display = 'none';
+  showToast(added + ' record(s) imported');
+}
+
+function downloadTemplate() {
+  let csv, filename;
+  if (importType === 'conference') {
+    csv = 'name,start,end,location,description\nExample Conference,2026-07-01,2026-07-02,Miami Convention Center,Annual summit';
+    filename = 'conferences_template.csv';
+  } else {
+    const confList = conferences.map(c => c.id + '=' + c.name).join(' | ');
+    csv = 'first,last,title,company,email,conference_id\nJane,Smith,Engineer,Acme Corp,jane@acme.com,' + (conferences[0]?.id||1) + '\n# Available conference IDs: ' + confList;
+    filename = 'participants_template.csv';
+  }
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportCSV() {
+  const rows = [['ID','First','Last','Title','Company','Email','Conference','Status']];
+  participants.forEach(p => {
+    const conf = getConf(p.confId);
+    rows.push([p.id, p.first, p.last, p.title, p.company, p.email, conf ? conf.name : '', p.status]);
+  });
+  const csv = rows.map(r => r.map(v => '"' + v + '"').join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'participants_export.csv'; a.click();
+  URL.revokeObjectURL(url);
+  showToast('Export downloaded');
+}
+
+loadData();
+</script>
+</body>
+</html>
